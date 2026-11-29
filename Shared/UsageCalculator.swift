@@ -10,7 +10,7 @@ struct DailySummary: Equatable {
     var longestUnusedMinutes: Int
     /// 使い始めの時刻（近似：最初の検知の1分前）。
     var sessionStarts: [Date]
-    /// それぞれの使用の長さ（分）。sessionStarts と同じ順。日次記録には保存しない（今日の画面だけで使う）
+    /// それぞれの使用の長さ（分）。sessionStarts と同じ順。
     var sessionMinutes: [Int] = []
 
     var unusedMinutes: Int { max(targetMinutes - usedMinutes, 0) }

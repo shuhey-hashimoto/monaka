@@ -10,6 +10,7 @@ struct RootView: View {
     @Environment(\.scenePhase) private var scenePhase
 
     @State private var tab: RootTab = .today
+    @State private var showPro = false
 
     var body: some View {
         TabView(selection: $tab) {
@@ -27,6 +28,11 @@ struct RootView: View {
             }
         }
         .task { refresh() }
+        // ウィジェットの「Pro版で使えます」から開いたとき（monaka://pro）
+        .onOpenURL { url in
+            if url.scheme == "monaka", url.host == "pro" { showPro = true }
+        }
+        .proSheet(isPresented: $showPro)
         .onChange(of: scenePhase) { _, phase in
             if phase == .active { refresh() }
         }

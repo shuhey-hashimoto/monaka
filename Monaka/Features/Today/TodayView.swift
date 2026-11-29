@@ -9,6 +9,10 @@ struct TodayView: View {
     @State private var settings = FocusSettings.load()
     @State private var summary = DailySummary.empty
     @State private var now = Date()
+    @State private var nowSession: NowFocusSession?
+    @State private var showPro = false
+    @State private var showNowFocus = false
+    @Environment(ProStore.self) private var pro
     @Query(sort: \DailyRecord.date, order: .reverse) private var records: [DailyRecord]
 
     private var progress: Double { summary.achievementRate(goalMinutes: settings.goalMinutes) }
@@ -27,7 +31,16 @@ struct TodayView: View {
             VStack(alignment: .leading, spacing: 24) {
                 VStack(alignment: .leading, spacing: 18) {
                     header
-                    statusChip
+                    ViewThatFits(in: .horizontal) {
+                        HStack(spacing: 10) {
+                            statusChip
+                            nowFocusButton
+                        }
+                        VStack(alignment: .leading, spacing: 10) {
+                            statusChip
+                            nowFocusButton
+                        }
+                    }
                 }
                 ring
                 stats
@@ -37,6 +50,12 @@ struct TodayView: View {
             .padding(.top, 16)
         }
         .background(Theme.background)
+        .proSheet(isPresented: $showPro)
+        .sheet(isPresented: $showNowFocus, onDismiss: reload) {
+            NowFocusSheet()
+                .presentationDetents([.medium, .large])
+                .presentationBackground(Theme.surface)
+        }
         .task {
             // 1分ごとに表示を更新する
             while !Task.isCancelled {
@@ -59,7 +78,7 @@ struct TodayView: View {
 
     /// 今の状態の札（集中タイム中 ・ 18:00まで など）
     private var statusChip: some View {
-        let status = TodayStatusLabel.make(settings: settings, now: now)
+        let status = TodayStatusLabel.make(settings: settings, now: now, nowSession: nowSession)
         return HStack(spacing: 8) {
             Circle()
                 .fill(status.isFocus ? Theme.accentBright : Theme.textTertiary)
@@ -72,6 +91,43 @@ struct TodayView: View {
         .padding(.vertical, 6)
         .background(Color(hex: 0x121A2C), in: Capsule())
         .overlay(Capsule().stroke(Color(hex: 0x22324F)))
+    }
+
+    /// 今すぐ集中（BR-51、Pro版）。動いているときは「終了する」にする。
+    @ViewBuilder
+    private var nowFocusButton: some View {
+        if let session = nowSession {
+            Button {
+                NowFocusController.stop(session)
+                reload()
+            } label: {
+                Text("終了する")
+                    .font(.footnote.weight(.medium))
+                    .padding(.horizontal, 12)
+                    .frame(minHeight: 30)
+            }
+            .foregroundStyle(Theme.accentBright)
+            .overlay(Capsule().stroke(Color(hex: 0x22324F)))
+        } else if NowFocus.canStart(now: now, settings: settings, sessions: NowFocusStore.load()) {
+            Button {
+                if pro.isPro {
+                    showNowFocus = true
+                } else {
+                    showPro = true
+                }
+            } label: {
+                HStack(spacing: 6) {
+                    Image(systemName: pro.isPro ? "bolt.fill" : "lock")
+                        .font(.caption)
+                    Text("今すぐ集中")
+                        .font(.footnote.weight(.medium))
+                }
+                .padding(.horizontal, 12)
+                .frame(minHeight: 30)
+            }
+            .foregroundStyle(.white)
+            .background(Theme.accent, in: Capsule())
+        }
     }
 
     private var ring: some View {
@@ -155,8 +211,9 @@ struct TodayView: View {
     private func reload() {
         now = Date()
         settings = FocusSettings.load()
+        nowSession = NowFocusStore.active(at: now)
         summary = UsageCalculator.summarize(
-            intervals: settings.intervals(on: now),
+            intervals: settings.plannedIntervals(on: now),
             events: UsageLogStore().events(on: now),
             now: now
         )
@@ -187,6 +244,7 @@ struct StatCard: View {
 #Preview {
     TodayView()
         .modelContainer(DailyStore.container)
+        .environment(ProStore())
 }
 
 /// 「今日」画面の札の文言。
@@ -194,7 +252,11 @@ struct TodayStatusLabel: Equatable {
     var text: String
     var isFocus: Bool
 
-    static func make(settings: FocusSettings, now: Date, calendar: Calendar = .current) -> TodayStatusLabel {
+    static func make(settings: FocusSettings, now: Date, nowSession: NowFocusSession? = nil, calendar: Calendar = .current) -> TodayStatusLabel {
+        if let session = nowSession, session.start <= now, now < session.end {
+            let end = session.end.formatted(.dateTime.hour().minute())
+            return TodayStatusLabel(text: String(localized: "今すぐ集中 ・ \(end)まで"), isFocus: true)
+        }
         guard let day = settings.schedule(on: now, calendar: calendar), !day.focus.isEmpty else {
             return TodayStatusLabel(text: String(localized: "今日の集中タイムはありません"), isFocus: false)
         }

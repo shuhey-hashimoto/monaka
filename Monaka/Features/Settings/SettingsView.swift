@@ -4,10 +4,21 @@ import SwiftUI
 /// 設定画面（S-05）。
 struct SettingsView: View {
     @State private var model = SettingsModel()
+    @Environment(ProStore.self) private var pro
+    @State private var showPro = false
 
     var body: some View {
         NavigationStack {
             List {
+                Section {
+                    Button {
+                        showPro = true
+                    } label: {
+                        ProSettingsRow(isPro: pro.isPro)
+                    }
+                    .listRowBackground(Color(hex: 0x121A2C))
+                }
+
                 Section("曜日ごとの集中タイム") {
                     ForEach(WeekdayOrder.mondayFirst, id: \.self) { weekday in
                         NavigationLink {
@@ -54,6 +65,7 @@ struct SettingsView: View {
             .background(Theme.background)
             .navigationTitle("設定")
         }
+        .proSheet(isPresented: $showPro)
     }
 
     private var screenTimeStatus: String {
@@ -62,6 +74,34 @@ struct SettingsView: View {
         case .denied: String(localized: "許可されていません")
         default: String(localized: "未設定")
         }
+    }
+}
+
+/// 設定画面の一番上の「MONAKA Pro」（BR-58）。
+private struct ProSettingsRow: View {
+    let isPro: Bool
+
+    var body: some View {
+        HStack(spacing: 14) {
+            Image("AppIconImage")
+                .resizable()
+                .frame(width: 40, height: 40)
+                .clipShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 2) {
+                (Text("MONAKA ") + Text("Pro").foregroundStyle(Theme.accentBright))
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(Theme.textPrimary)
+                Text(isPro ? "Pro版をご利用中" : "年間カレンダー、日の詳細、今すぐ集中 など")
+                    .font(.caption)
+                    .foregroundStyle(Theme.textSecondary)
+            }
+            Spacer(minLength: 0)
+            Image(systemName: "chevron.right")
+                .font(.footnote)
+                .foregroundStyle(Theme.textTertiary)
+        }
+        .padding(.vertical, 4)
     }
 }
 

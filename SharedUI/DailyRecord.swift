@@ -13,6 +13,9 @@ final class DailyRecord {
     var usedMinutes: Int
     var longestUnusedMinutes: Int
     var sessionStarts: [Date]
+    /// それぞれの使用の長さ（分）。sessionStarts と同じ順。日の詳細（BR-53）で使う。
+    /// この項目を足す前の記録は空のまま（既定値があるので、保存済みのデータはそのまま読める）
+    var sessionMinutes: [Int] = []
     /// その日の目標時間（あとで目標を変えても、過去の達成判定は変わらない）
     var goalMinutes: Int
 
@@ -23,6 +26,7 @@ final class DailyRecord {
         self.usedMinutes = summary.usedMinutes
         self.longestUnusedMinutes = summary.longestUnusedMinutes
         self.sessionStarts = summary.sessionStarts
+        self.sessionMinutes = summary.sessionMinutes
         self.goalMinutes = goalMinutes
     }
 
