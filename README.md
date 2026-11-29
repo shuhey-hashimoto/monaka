@@ -55,7 +55,7 @@ App Store で配布するには、Family Controls の配布用権限を Apple �
 
 ### Pro版の準備（App Store Connect）
 
-1. アプリ内課金に **非消耗型** を追加し、製品IDを `<アプリのバンドルID>.pro` にする（例：バンドルIDが `com.example.monaka` なら `com.example.monaka.pro`）。価格は 300〜500円の範囲で決める
+1. アプリ内課金に **非消耗型** を追加し、製品IDを `monaka.pro` にする（作成済み。コードの `ProStore.productID` と同じ）。価格は 300〜500円の範囲で決める
 2. 表示名と説明、審査用のスクリーンショット（購入画面）を入れる
 3. 初めてのアプリ内課金は、アプリの新しいバージョンと一緒に審査に出す
 4. TestFlight 版では購入にお金はかからない（テスト環境）。TestFlight 版での購入は正式版に引き継がれない

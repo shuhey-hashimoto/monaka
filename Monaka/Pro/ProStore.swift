@@ -5,11 +5,11 @@ import WidgetKit
 
 /// Pro版の購入と確認（業務要件定義書 5.6 / BR-54）。StoreKit 2 の買い切り（非消耗型）。
 ///
-/// App Store Connect に、製品ID「<アプリのバンドルID>.pro」の非消耗型アプリ内課金を作っておく。
+/// App Store Connect の非消耗型アプリ内課金「Monaka Pro」（製品ID monaka.pro）。製品IDはあとから変えられない。
 @MainActor
 @Observable
 final class ProStore {
-    static let productID: String = (Bundle.main.bundleIdentifier ?? "com.example.monaka") + ".pro"
+    static let productID = "monaka.pro"
 
     /// 前回確認した結果から始め、StoreKit で確かめ直す（通信できなくても前回の状態で使える）。
     private(set) var isPro: Bool = ProStatus.isPro
