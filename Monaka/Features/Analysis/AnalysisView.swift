@@ -23,6 +23,8 @@ struct AnalysisView: View {
 
     @Query(sort: \DailyRecord.date) private var records: [DailyRecord]
     @State private var period: Period = .week
+    @State private var showPro = false
+    @Environment(ProStore.self) private var pro
     @State private var today = TodayStatus.current()
 
     private let calendar = Calendar.current
@@ -39,8 +41,24 @@ struct AnalysisView: View {
                         .foregroundStyle(Theme.textPrimary)
                 }
 
-                Picker("期間", selection: $period) {
-                    ForEach(Period.allCases) { Text($0.label).tag($0) }
+                // 月は Pro 版（BR-55）。無料版で選んだら購入画面を出し、週のままにする
+                Picker("期間", selection: Binding(
+                    get: { period },
+                    set: { newValue in
+                        if newValue == .month && !pro.isPro {
+                            showPro = true
+                        } else {
+                            period = newValue
+                        }
+                    }
+                )) {
+                    ForEach(Period.allCases) { p in
+                        if p == .month && !pro.isPro {
+                            Text("月（Pro）").tag(p)
+                        } else {
+                            Text(p.label).tag(p)
+                        }
+                    }
                 }
                 .pickerStyle(.segmented)
                 .padding(.top, 4)
@@ -54,6 +72,10 @@ struct AnalysisView: View {
         }
         .background(Theme.background)
         .onAppear { today = TodayStatus.current() }
+        .proSheet(isPresented: $showPro)
+        .onChange(of: pro.isPro) { _, isPro in
+            if !isPro { period = .week }
+        }
     }
 
     // MARK: - データ

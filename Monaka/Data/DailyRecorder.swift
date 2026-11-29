@@ -9,6 +9,7 @@ enum DailyRecorder {
         let settings = FocusSettings.load()
         let store = UsageLogStore()
         let events = store.all()
+        let sessions = NowFocusStore.load()
         let today = calendar.startOfDay(for: now)
 
         // まとめ始める日：最後の記録の翌日 → 使い始めた日 → いちばん古いログの日
@@ -25,7 +26,7 @@ enum DailyRecorder {
         var processed = 0
         while day < today && processed < 366 {
             guard let nextDay = calendar.date(byAdding: .day, value: 1, to: day) else { break }
-            let intervals = settings.intervals(on: day, calendar: calendar)
+            let intervals = settings.plannedIntervals(on: day, sessions: sessions, calendar: calendar)
             if !intervals.isEmpty {
                 let dayEvents = events.filter { calendar.isDate($0.date, inSameDayAs: day) }
                 let summary = UsageCalculator.summarize(intervals: intervals, events: dayEvents, now: nextDay)
@@ -54,13 +55,15 @@ struct TodayStatus {
     var summary: DailySummary
     var goalMinutes: Int
     var hasFocusTime: Bool
+    /// 今日の対象区間（今すぐ集中を含む）。日の詳細のタイムラインで使う
+    var intervals: [TargetInterval] = []
 
     var achieved: Bool { summary.unusedMinutes >= goalMinutes }
 
     static func current(now: Date = Date()) -> TodayStatus {
         let settings = FocusSettings.load()
-        let intervals = settings.intervals(on: now)
+        let intervals = settings.plannedIntervals(on: now)
         let summary = UsageCalculator.summarize(intervals: intervals, events: UsageLogStore().events(on: now), now: now)
-        return TodayStatus(summary: summary, goalMinutes: settings.goalMinutes, hasFocusTime: !intervals.isEmpty)
+        return TodayStatus(summary: summary, goalMinutes: settings.goalMinutes, hasFocusTime: !intervals.isEmpty, intervals: intervals)
     }
 }

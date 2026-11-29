@@ -31,7 +31,7 @@ struct FocusProvider: TimelineProvider {
     /// 経過時間は Text(_:style:) が OS 側で数えるので、定期的な更新はしない。
     func getTimeline(in context: Context, completion: @escaping (Timeline<FocusEntry>) -> Void) {
         let now = Date()
-        let intervals = FocusSettings.load().intervals(on: now)
+        let intervals = FocusSettings.load().plannedIntervals(on: now)
         var dates = [now]
         for interval in intervals {
             dates.append(interval.range.start)
@@ -44,7 +44,7 @@ struct FocusProvider: TimelineProvider {
 
     func entry(at date: Date) -> FocusEntry {
         let settings = FocusSettings.load()
-        let intervals = settings.intervals(on: date)
+        let intervals = settings.plannedIntervals(on: date)
 
         if let current = intervals.first(where: { $0.range.contains(date) && date < $0.range.end }) {
             let lastUse = UsageLogStore().lastUseDate ?? current.range.start

@@ -15,6 +15,8 @@ struct TodayEntry: TimelineEntry {
     let week: [WeekDay]
     /// 今日を含めた連続達成日数（今日が未達でも途中なので途切れさせない）
     let streak: Int
+    /// 中・大・ロック画面の丸は Pro 版（無料版では「Pro版で使えます」を出す）
+    var isPro: Bool = true
 
     struct WeekDay: Identifiable {
         let id: Int
@@ -57,7 +59,7 @@ struct TodayProvider: TimelineProvider {
     /// 使用を検知したら検知拡張が再描画を要求するので、そこで作り直される。
     func getTimeline(in context: Context, completion: @escaping (Timeline<TodayEntry>) -> Void) {
         let now = Date()
-        let intervals = FocusSettings.load().intervals(on: now)
+        let intervals = FocusSettings.load().plannedIntervals(on: now)
         var dates: Set<Date> = [now]
         for interval in intervals {
             dates.insert(interval.range.start)
@@ -77,11 +79,12 @@ struct TodayProvider: TimelineProvider {
         let settings = FocusSettings.load()
         let store = UsageLogStore()
         let events = store.all()
+        let sessions = NowFocusStore.load()
         let calendar = Calendar.current
 
         func summary(on day: Date, until now: Date) -> DailySummary {
             UsageCalculator.summarize(
-                intervals: settings.intervals(on: day),
+                intervals: settings.plannedIntervals(on: day, sessions: sessions),
                 events: events.filter { calendar.isDate($0.date, inSameDayAs: day) },
                 now: now
             )
@@ -107,7 +110,7 @@ struct TodayProvider: TimelineProvider {
                 rate = record.achievementRate
                 unused = record.unusedMinutes
                 achieved = record.achieved
-            } else if day <= today, !settings.intervals(on: day).isEmpty {
+            } else if day <= today, !settings.plannedIntervals(on: day, sessions: sessions).isEmpty {
                 let end = day == today ? date : day.addingTimeInterval(24 * 60 * 60)
                 let s = summary(on: day, until: end)
                 rate = s.achievementRate(goalMinutes: settings.goalMinutes)
@@ -132,7 +135,8 @@ struct TodayProvider: TimelineProvider {
             summary: todaySummary,
             goalMinutes: settings.goalMinutes,
             week: week,
-            streak: streak
+            streak: streak,
+            isPro: ProStatus.isPro
         )
     }
 }
@@ -146,6 +150,10 @@ struct TodayWidgetView: View {
         switch family {
         case .systemSmall:
             TodaySmallView(entry: entry)
+        case .systemMedium where !entry.isPro, .systemLarge where !entry.isPro:
+            ProLockedWidgetView()
+        case .accessoryCircular where !entry.isPro:
+            ProLockedCircularView()
         case .systemMedium:
             TodayMediumView(entry: entry)
         case .accessoryCircular:
@@ -388,6 +396,59 @@ struct TodayLargeView: View {
         .lineLimit(1)
         .minimumScaleFactor(0.8)
         .padding(.vertical, 7)
+    }
+}
+
+// MARK: - 無料版（BR-57）
+
+/// 無料版でホーム画面の中・大を置いたとき。中身は見せず、タップで購入画面を開く。
+struct ProLockedWidgetView: View {
+    @Environment(\.widgetRenderingMode) private var renderingMode
+    private var palette: WidgetPalette { WidgetPalette(renderingMode) }
+
+    var body: some View {
+        HStack(spacing: 16) {
+            ZStack {
+                FlowerShape()
+                    .stroke(palette.track, style: StrokeStyle(lineWidth: 6, lineJoin: .round, dash: [3, 5]))
+                    .padding(3)
+                Image(systemName: "lock")
+                    .font(.system(size: 24))
+                    .foregroundStyle(Theme.accentBright)
+                    .widgetAccentable()
+            }
+            .frame(width: 112, height: 112)
+
+            VStack(alignment: .leading, spacing: 8) {
+                Text(verbatim: "MONAKA")
+                    .font(.caption.weight(.semibold))
+                    .tracking(2)
+                    .foregroundStyle(Theme.textSecondary)
+                Text("Pro版で使えます")
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(Theme.textPrimary)
+                Text("タップして MONAKA Pro を見る")
+                    .font(.caption)
+                    .foregroundStyle(Theme.textSecondary)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .widgetURL(URL(string: "monaka://pro"))
+        .containerBackground(for: .widget) { Theme.background }
+    }
+}
+
+/// 無料版でロック画面の丸を置いたとき。
+struct ProLockedCircularView: View {
+    var body: some View {
+        VStack(spacing: 2) {
+            Image(systemName: "lock")
+                .font(.system(size: 14))
+            Text(verbatim: "Pro")
+                .font(.system(size: 11, weight: .semibold))
+        }
+        .widgetURL(URL(string: "monaka://pro"))
+        .containerBackground(for: .widget) { AccessoryWidgetBackground() }
     }
 }
 
