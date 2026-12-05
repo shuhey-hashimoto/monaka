@@ -60,6 +60,13 @@ struct SettingsView: View {
                         Text(error).foregroundStyle(.red)
                     }
                 }
+
+                // 審査ガイドライン 5.1.1(i)：プライバシーポリシーはアプリ内からも開けるようにする
+                Section("その他") {
+                    ExternalLinkRow(title: "サポート・お問い合わせ", url: SupportLinks.support)
+                    ExternalLinkRow(title: "プライバシーポリシー", url: SupportLinks.privacy)
+                    LabeledContent("バージョン", value: SupportLinks.appVersion)
+                }
             }
             .scrollContentBackground(.hidden)
             .background(Theme.background)
@@ -73,6 +80,39 @@ struct SettingsView: View {
         case .approved: String(localized: "許可済み")
         case .denied: String(localized: "許可されていません")
         default: String(localized: "未設定")
+        }
+    }
+}
+
+/// サポートページ（shuhey-hashimoto.com/monaka/）とプライバシーポリシー。
+enum SupportLinks {
+    static let support = URL(string: "https://shuhey-hashimoto.com/monaka/")!
+    static let privacy = URL(string: "https://shuhey-hashimoto.com/monaka/privacy/")!
+
+    /// 「1.0（12）」のように、バージョンとビルド番号。お問い合わせのときに伝えてもらう
+    static var appVersion: String {
+        let info = Bundle.main.infoDictionary
+        let version = info?["CFBundleShortVersionString"] as? String ?? "-"
+        let build = info?["CFBundleVersion"] as? String ?? "-"
+        return "\(version)（\(build)）"
+    }
+}
+
+/// Safari で開く外部リンクの行。
+private struct ExternalLinkRow: View {
+    let title: LocalizedStringKey
+    let url: URL
+
+    var body: some View {
+        Link(destination: url) {
+            HStack {
+                Text(title)
+                    .foregroundStyle(Theme.textPrimary)
+                Spacer()
+                Image(systemName: "arrow.up.right")
+                    .font(.footnote)
+                    .foregroundStyle(Theme.textTertiary)
+            }
         }
     }
 }
