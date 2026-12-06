@@ -4,7 +4,15 @@ import SwiftUI
 @main
 struct MonakaApp: App {
     @AppStorage("monaka.didOnboard") private var didOnboard = false
-    @State private var pro = ProStore()
+    @State private var pro: ProStore
+
+    init() {
+        #if DEBUG
+        // スクリーンショット用の見本データ（起動引数 -MonakaDemo / -MonakaDemoFree のときだけ）
+        DemoData.seedIfRequested()
+        #endif
+        _pro = State(initialValue: ProStore())
+    }
 
     var body: some Scene {
         WindowGroup {

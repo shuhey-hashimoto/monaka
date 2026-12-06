@@ -43,6 +43,12 @@ final class ProStore {
     }
 
     func refreshEntitlement() async {
+        #if DEBUG
+        if let demo = DemoData.proOverride {
+            setPro(demo)
+            return
+        }
+        #endif
         var owned = false
         for await result in Transaction.currentEntitlements {
             if case .verified(let transaction) = result,
