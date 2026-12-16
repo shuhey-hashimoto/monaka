@@ -78,7 +78,7 @@ struct OnboardingView: View {
             .padding(.top, 64)
 
             VStack(alignment: .leading, spacing: 10) {
-                Text("スクリーンタイムの利用を許可してください")
+                Text("スクリーンタイムの利用について")
                     .font(.subheadline.weight(.medium))
                 bullet("集中タイム中に、iPhoneを使った分数と時刻だけを記録します")
                 bullet("どのアプリを使ったかは見ません")
@@ -89,7 +89,7 @@ struct OnboardingView: View {
             .padding(.top, 40)
 
             Spacer()
-            PrimaryButton(title: "スクリーンタイムの利用を許可") {
+            PrimaryButton(title: "続ける") {
                 Task {
                     do {
                         try await AuthorizationCenter.shared.requestAuthorization(for: .individual)
@@ -107,7 +107,7 @@ struct OnboardingView: View {
 
     private var notificationStep: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("通知を許可してください")
+            Text("通知について")
                 .font(.title2.weight(.semibold))
                 .padding(.top, 48)
             Text("集中タイム中は、必要なときだけ静かにお知らせします。")
@@ -125,15 +125,12 @@ struct OnboardingView: View {
             .padding(.top, 18)
 
             Spacer()
-            PrimaryButton(title: "通知を許可") {
+            PrimaryButton(title: "続ける") {
                 Task {
                     _ = try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound])
                     step = 3
                 }
             }
-            Button("あとで") { step = 3 }
-                .frame(maxWidth: .infinity, minHeight: 48)
-                .foregroundStyle(Theme.textSecondary)
         }
     }
 
